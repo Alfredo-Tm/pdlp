@@ -27,17 +27,18 @@ tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 28) +
   theme(
     panel.grid.major.y  = element_line(linetype = "dashed", color = "grey85", linewidth = 0.3),
     panel.spacing        = unit(1.6, "lines"),
-    legend.position       = "top",
+    legend.position       = "bottom",
     legend.justification  = "center",
     legend.title          = element_blank(),
-    legend.text           = element_text(size = 24),
-    legend.key.size       = unit(1.1, "lines"),
+    legend.text           = element_text(size = 30),
+    legend.key.size       = unit(1.8, "lines"),
     axis.text             = element_text(color = "black"),
     axis.text.x           = element_text(angle = 30, hjust = 1, size = 24),
     axis.text.y           = element_text(size = 28),
     axis.title.y          = element_text(size = 30, margin = margin(r = 10)),
     axis.title.x          = element_blank(),
     axis.line              = element_line(linewidth = 0.4),
+    strip.placement         = "outside",
     strip.background       = element_rect(fill = "grey92", color = NA),
     strip.text              = element_text(face = "bold", size = 26, margin = margin(t = 6, b = 6))
   )
@@ -131,6 +132,7 @@ gap_letra  <- y_global * 0.05   # separación barra/error -> base de la letra
 letra_alto <- y_global * 0.10   # alto aproximado de la letra (ya agrandada)
 gap_linea  <- y_global * 0.04   # la línea roja queda un poco arriba de la letra
 gap_texto  <- y_global * 0.06   # separación línea -> texto "Nx"
+alto_llave <- y_global * 0.05   # alto de las "patitas" de la llave
 
 alturas <- resumen_nrl %>%
   mutate(y_top_letra = tope + gap_letra + letra_alto) %>%
@@ -155,16 +157,24 @@ graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)
             position = position_dodge(width = 0.8, preserve = "single"),
             vjust = 0, family = "Times New Roman", fontface = "bold",
             size = 9, color = "black") +
-  # línea que conecta control -> Sp245, un poco arriba de las letras del par
+  # llave que conecta control -> Sp245, un poco arriba de las letras del par
   geom_segment(data = etiquetas_fold,
                aes(x = as.numeric(genotipo) - 0.2, xend = as.numeric(genotipo) + 0.2,
                    y = y_linea, yend = y_linea),
+               inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
+  geom_segment(data = etiquetas_fold,
+               aes(x = as.numeric(genotipo) - 0.2, xend = as.numeric(genotipo) - 0.2,
+                   y = y_linea - alto_llave, yend = y_linea),
+               inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
+  geom_segment(data = etiquetas_fold,
+               aes(x = as.numeric(genotipo) + 0.2, xend = as.numeric(genotipo) + 0.2,
+                   y = y_linea - alto_llave, yend = y_linea),
                inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
   geom_text(data = etiquetas_fold,
             aes(x = genotipo, y = y_texto, label = label),
             inherit.aes = FALSE, vjust = 0, family = "Times New Roman",
             fontface = "bold", color = "#c0392b", size = 9.5) +
-  facet_wrap(~dia, nrow = 1) +
+  facet_wrap(~dia, nrow = 1, strip.position = "bottom") +
   scale_fill_manual(values = paleta_trat) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
   coord_cartesian(ylim = c(0, y_global * 1.45), clip = "off") +
