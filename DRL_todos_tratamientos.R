@@ -19,8 +19,10 @@ tratamientos <- c("control", "AIA", "Sp245", "FAJ0009")
 metricas     <- c("LRP", "NRL", "DRL")
 
 paleta_trat <- c(
-  "control" = "#6c757d",
-  "Sp245"   = "#2f9e44"
+  "control"  = "#6c757d",
+  "AIA"      = "#e8590c",
+  "Sp245"    = "#2f9e44",
+  "FAJ0009"  = "#1971c2"
 )
 
 tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 32) +
@@ -30,8 +32,8 @@ tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 32) +
     legend.position       = "bottom",
     legend.justification  = "center",
     legend.title          = element_blank(),
-    legend.text           = element_text(size = 32),
-    legend.key.size       = unit(2, "lines"),
+    legend.text           = element_text(size = 28),
+    legend.key.size       = unit(1.8, "lines"),
     axis.text             = element_text(color = "black"),
     axis.text.x           = element_text(angle = 30, hjust = 1, size = 27),
     axis.text.y           = element_text(size = 30),
@@ -72,33 +74,28 @@ datos <- crudo %>%
   mutate(
     dia = factor(dia, levels = dias),
     genotipo = factor(genotipo, levels = genotipos),
-    tratamiento = factor(tratamiento, levels = tratamientos)
+    tratamiento = factor(tratamiento, levels = tratamientos),
+    grupo = paste(genotipo, tratamiento, sep = "__")
   )
 
-# --- Solo control y Sp245, para NRL ---
-datos_cs <- datos %>%
-  filter(tratamiento %in% c("control", "Sp245")) %>%
-  mutate(
-    tratamiento = factor(tratamiento, levels = c("control", "Sp245")),
-    grupo       = paste(genotipo, tratamiento, sep = "__")
-  )
-
-# Media + error estándar de NRL por día/genotipo/tratamiento
-resumen_nrl <- datos_cs %>%
+# Media + error estándar de DRL (densidad de raíces laterales) por
+# día/genotipo/tratamiento, con los 4 tratamientos
+resumen_drl <- datos %>%
   group_by(dia, genotipo, tratamiento) %>%
   summarise(
-    media = mean(NRL, na.rm = TRUE),
-    n     = sum(!is.na(NRL)),
-    se    = sd(NRL, na.rm = TRUE) / sqrt(n),
+    media = mean(DRL, na.rm = TRUE),
+    n     = sum(!is.na(DRL)),
+    se    = sd(DRL, na.rm = TRUE) / sqrt(n),
     .groups = "drop"
   ) %>%
   mutate(tope = media + ifelse(is.na(se), 0, se))
 
-# --- ANOVA + Tukey (letras) por día, comparando genotipo x tratamiento ---
-letras_nrl <- datos_cs %>%
+# --- ANOVA + Tukey (letras) por día, comparando genotipo x tratamiento
+# (5 genotipos x 4 tratamientos = 20 grupos por día) ---
+letras_drl <- datos %>%
   group_by(dia) %>%
   group_modify(~ {
-    modelo <- aov(NRL ~ grupo, data = .x)
+    modelo <- aov(DRL ~ grupo, data = .x)
     tukey  <- HSD.test(modelo, "grupo", group = TRUE)
     tukey$groups %>%
       rownames_to_column("grupo") %>%
@@ -109,33 +106,33 @@ letras_nrl <- datos_cs %>%
   separate(grupo, into = c("genotipo", "tratamiento"), sep = "__") %>%
   mutate(
     genotipo    = factor(genotipo, levels = genotipos),
-    tratamiento = factor(tratamiento, levels = c("control", "Sp245"))
+    tratamiento = factor(tratamiento, levels = tratamientos)
   )
 
-resumen_nrl <- resumen_nrl %>%
-  left_join(letras_nrl, by = c("dia", "genotipo", "tratamiento"))
+resumen_drl <- resumen_drl %>%
+  left_join(letras_drl, by = c("dia", "genotipo", "tratamiento"))
 
 # --- Posición de la letra: se ancla por su base (vjust = 0), un gap fijo
 # arriba de la barra + error, así nunca se encima con ellos.
-y_global   <- max(resumen_nrl$tope, na.rm = TRUE)
-gap_letra  <- y_global * 0.05   # separación barra/error -> base de la letra
+y_global  <- max(resumen_drl$tope, na.rm = TRUE)
+gap_letra <- y_global * 0.05   # separación barra/error -> base de la letra
 
-graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)) +
-  geom_col(position = position_dodge(width = 0.85, preserve = "single"),
-           width = 0.78, color = "black", linewidth = 0.4) +
+graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)) +
+  geom_col(position = position_dodge(width = 0.9, preserve = "single"),
+           width = 0.82, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
-                position = position_dodge(width = 0.85, preserve = "single"),
-                width = 0.26, linewidth = 0.5) +
+                position = position_dodge(width = 0.9, preserve = "single"),
+                width = 0.24, linewidth = 0.45) +
   geom_text(aes(y = tope + gap_letra, label = letra, group = tratamiento),
-            position = position_dodge(width = 0.85, preserve = "single"),
+            position = position_dodge(width = 0.9, preserve = "single"),
             vjust = 0, family = "Times New Roman", fontface = "bold",
-            size = 11, color = "black") +
+            size = 8, color = "black") +
   facet_wrap(~dia, nrow = 1, strip.position = "bottom") +
   scale_fill_manual(values = paleta_trat) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
-  labs(y = "Número de raíces laterales") +
+  labs(y = "Densidad de raíces laterales (DRL)") +
   tema_pub
 
-ggsave("NRL_control_vs_Sp245.png", graf_nrl, width = 22, height = 9.5, dpi = 300)
+ggsave("DRL_todos_tratamientos.png", graf_drl, width = 24, height = 9.5, dpi = 300)
 
-message("Listo: NRL_control_vs_Sp245.png generado.")
+message("Listo: DRL_todos_tratamientos.png generado.")
