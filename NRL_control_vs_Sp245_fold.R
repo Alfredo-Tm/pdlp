@@ -6,6 +6,8 @@ library(purrr)
 library(ggplot2)
 library(extrafont)
 library(agricolae)   # ANOVA + Tukey (letras estadísticas)
+library(ggtext)      # itálicas parciales en las etiquetas del eje x
+library(ggh4x)       # eje y truncado (no sigue más allá del último número)
 
 loadfonts(device = "pdf", quiet = TRUE)
 
@@ -19,26 +21,33 @@ genotipos_display <- c("Col-0", "pdlp5", "PDLP5-HF", "pdlp6", "PDLP6-HF")  # com
 tratamientos <- c("control", "AIA", "Sp245", "FAJ0009")
 metricas     <- c("LRP", "NRL", "DRL")
 
+# Col-0 va en redonda; los mutantes/transgénicos en itálica (sintaxis markdown de ggtext)
+etiquetas_x <- setNames(
+  ifelse(genotipos_display == "Col-0", genotipos_display, paste0("*", genotipos_display, "*")),
+  genotipos_display
+)
+
 paleta_trat <- c(
   "control" = "#6c757d",
   "Sp245"   = "#2f9e44"
 )
 
-tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 28) +
+tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 30) +
   theme(
     panel.grid.major.y  = element_line(linetype = "dashed", color = "grey55", linewidth = 0.3),
-    panel.spacing        = unit(1.6, "lines"),
+    panel.spacing        = unit(1.8, "lines"),
     legend.position       = "bottom",
     legend.justification  = "center",
     legend.title          = element_blank(),
-    legend.text           = element_text(size = 30),
-    legend.key.size       = unit(1.8, "lines"),
+    legend.text           = element_text(size = 32),
+    legend.key.size       = unit(2, "lines"),
     axis.text             = element_text(color = "black"),
-    axis.text.x           = element_text(angle = 30, hjust = 1, size = 24),
-    axis.text.y           = element_text(size = 28),
-    axis.title.y          = element_text(size = 30, margin = margin(r = 10)),
+    axis.text.x           = ggtext::element_markdown(angle = 30, hjust = 1, size = 27),
+    axis.text.y           = element_text(size = 30),
+    axis.title.y          = element_text(size = 32, margin = margin(r = 10)),
     axis.title.x          = element_blank(),
     axis.line              = element_line(linewidth = 0.4),
+    plot.margin             = margin(t = 25, r = 15, b = 10, l = 10),
     strip.placement         = "outside",
     strip.background       = element_rect(fill = "grey92", color = NA),
     strip.text              = element_text(face = "bold", size = 26, margin = margin(t = 6, b = 6))
@@ -129,8 +138,8 @@ fold_nrl <- resumen_nrl %>%
 # Las letras se anclan por su base (vjust = 0), así que "tope" ya es el punto
 # donde empieza a dibujarse la letra, y "letra_alto" es cuánto ocupa hacia arriba.
 y_global   <- max(resumen_nrl$tope, na.rm = TRUE)
-gap_letra  <- y_global * 0.05   # separación barra/error -> base de la letra
-letra_alto <- y_global * 0.10   # alto aproximado de la letra (ya agrandada)
+gap_letra  <- y_global * 0.06   # separación barra/error -> base de la letra
+letra_alto <- y_global * 0.12   # alto aproximado de la letra (ya agrandada)
 gap_linea  <- y_global * 0.04   # la línea roja queda un poco arriba de la letra
 gap_texto  <- y_global * 0.06   # separación línea -> texto "Nx"
 alto_llave <- y_global * 0.05   # alto de las "patitas" de la llave
@@ -148,27 +157,35 @@ etiquetas_fold <- fold_nrl %>%
     label   = paste0(round(fold), "X")
   )
 
+# Cortes del eje y SIN el 0 (el eje se corta justo en el primer y el último número,
+# no sigue de largo ni toca el 0)
+breaks_y <- pretty(c(0, y_global), n = 5)
+breaks_y <- breaks_y[breaks_y != 0]
+
+# Ancho total del par de barras por genotipo (con hueco visible entre ellas)
+dodge_w <- 0.84
+
 graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)) +
-  geom_col(position = position_dodge(width = 0.8, preserve = "single"),
-           width = 0.68, color = "black", linewidth = 0.35) +
+  geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
+           width = 0.36, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
-                position = position_dodge(width = 0.8, preserve = "single"),
-                width = 0.22, linewidth = 0.45) +
+                position = position_dodge(width = dodge_w, preserve = "single"),
+                width = 0.16, linewidth = 0.45) +
   geom_text(aes(y = tope + gap_letra, label = letra, group = tratamiento),
-            position = position_dodge(width = 0.8, preserve = "single"),
-            vjust = 0, family = "Times New Roman", fontface = "bold",
-            size = 9, color = "black") +
+            position = position_dodge(width = dodge_w, preserve = "single"),
+            vjust = 0, family = "Times New Roman", fontface = "plain",
+            size = 10, color = "black") +
   # llave que conecta control -> Sp245, un poco arriba de las letras del par
   geom_segment(data = etiquetas_fold,
-               aes(x = as.numeric(genotipo) - 0.2, xend = as.numeric(genotipo) + 0.2,
+               aes(x = as.numeric(genotipo) - dodge_w / 4, xend = as.numeric(genotipo) + dodge_w / 4,
                    y = y_linea, yend = y_linea),
                inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
   geom_segment(data = etiquetas_fold,
-               aes(x = as.numeric(genotipo) - 0.2, xend = as.numeric(genotipo) - 0.2,
+               aes(x = as.numeric(genotipo) - dodge_w / 4, xend = as.numeric(genotipo) - dodge_w / 4,
                    y = y_linea - alto_llave, yend = y_linea),
                inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
   geom_segment(data = etiquetas_fold,
-               aes(x = as.numeric(genotipo) + 0.2, xend = as.numeric(genotipo) + 0.2,
+               aes(x = as.numeric(genotipo) + dodge_w / 4, xend = as.numeric(genotipo) + dodge_w / 4,
                    y = y_linea - alto_llave, yend = y_linea),
                inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
   geom_text(data = etiquetas_fold,
@@ -177,11 +194,13 @@ graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)
             fontface = "bold", color = "#c0392b", size = 9.5) +
   facet_wrap(~dia, nrow = 1, strip.position = "bottom") +
   scale_fill_manual(values = paleta_trat) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
+  scale_x_discrete(labels = etiquetas_x) +
+  scale_y_continuous(breaks = breaks_y, expand = expansion(mult = c(0, 0.08))) +
+  guides(y = ggh4x::guide_axis_truncated(trunc_lower = min(breaks_y), trunc_upper = max(breaks_y))) +
   coord_cartesian(ylim = c(0, y_global * 1.45), clip = "off") +
   labs(y = "Número de raíces laterales") +
   tema_pub
 
-ggsave("NRL_control_vs_Sp245_fold.png", graf_nrl, width = 20, height = 9, dpi = 300)
+ggsave("NRL_control_vs_Sp245_fold.png", graf_nrl, width = 26, height = 10, dpi = 300)
 
 message("Listo: NRL_control_vs_Sp245_fold.png generado.")

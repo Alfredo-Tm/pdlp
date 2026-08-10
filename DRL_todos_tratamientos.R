@@ -6,6 +6,8 @@ library(purrr)
 library(ggplot2)
 library(extrafont)
 library(agricolae)   # ANOVA + Tukey (letras estadísticas)
+library(ggtext)      # itálicas parciales en las etiquetas del eje x
+library(ggh4x)       # eje y truncado (no sigue más allá del último número)
 
 loadfonts(device = "pdf", quiet = TRUE)
 
@@ -19,6 +21,12 @@ genotipos_display <- c("Col-0", "pdlp5", "PDLP5-HF", "pdlp6", "PDLP6-HF")  # com
 tratamientos <- c("control", "AIA", "Sp245", "FAJ0009")
 metricas     <- c("LRP", "NRL", "DRL")
 
+# Col-0 va en redonda; los mutantes/transgénicos en itálica (sintaxis markdown de ggtext)
+etiquetas_x <- setNames(
+  ifelse(genotipos_display == "Col-0", genotipos_display, paste0("*", genotipos_display, "*")),
+  genotipos_display
+)
+
 paleta_trat <- c(
   "control"  = "#6c757d",
   "AIA"      = "#e8590c",
@@ -26,25 +34,25 @@ paleta_trat <- c(
   "FAJ0009"  = "#1971c2"
 )
 
-tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 32) +
+tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 34) +
   theme(
-    plot.margin           = margin(t = 30, r = 15, b = 10, l = 10),
+    plot.margin           = margin(t = 35, r = 15, b = 10, l = 10),
     panel.grid.major.y  = element_line(linetype = "dashed", color = "grey55", linewidth = 0.35),
     panel.spacing        = unit(1.8, "lines"),
     legend.position       = "bottom",
     legend.justification  = "center",
     legend.title          = element_blank(),
-    legend.text           = element_text(size = 28),
-    legend.key.size       = unit(1.8, "lines"),
+    legend.text           = element_text(size = 31),
+    legend.key.size       = unit(2, "lines"),
     axis.text             = element_text(color = "black"),
-    axis.text.x           = element_text(angle = 30, hjust = 1, size = 27),
-    axis.text.y           = element_text(size = 30),
-    axis.title.y          = element_text(size = 33, margin = margin(r = 12)),
+    axis.text.x           = ggtext::element_markdown(angle = 30, hjust = 1, size = 29),
+    axis.text.y           = element_text(size = 32),
+    axis.title.y          = element_text(size = 35, margin = margin(r = 12)),
     axis.title.x          = element_blank(),
     axis.line              = element_line(linewidth = 0.5),
     strip.placement         = "outside",
     strip.background       = element_rect(fill = "grey92", color = NA),
-    strip.text              = element_text(face = "bold", size = 28, margin = margin(t = 8, b = 8))
+    strip.text              = element_text(face = "bold", size = 30, margin = margin(t = 8, b = 8))
   )
 
 
@@ -117,32 +125,42 @@ resumen_drl <- resumen_drl %>%
 # --- Posición de la letra: se ancla por su base (vjust = 0), un gap fijo
 # arriba de la barra + error, así nunca se encima con ellos.
 y_global  <- max(resumen_drl$tope, na.rm = TRUE)
-gap_letra <- y_global * 0.05   # separación barra/error -> base de la letra
+gap_letra <- y_global * 0.06   # separación barra/error -> base de la letra
+
+# Cortes del eje y SIN el 0 (el eje se corta justo en el primer y el último número,
+# no sigue de largo ni toca el 0)
+breaks_y <- pretty(c(0, y_global), n = 5)
+breaks_y <- breaks_y[breaks_y != 0]
+
+# Ancho total de las 4 barras por genotipo (con hueco visible entre ellas)
+dodge_w <- 0.9
 
 graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)) +
-  geom_col(position = position_dodge(width = 0.9, preserve = "single"),
-           width = 0.82, color = "black", linewidth = 0.35) +
+  geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
+           width = 0.19, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
-                position = position_dodge(width = 0.9, preserve = "single"),
-                width = 0.24, linewidth = 0.45) +
-  # 6dde: barras diminutas y muy juntas -> letras más chicas para que no se encimen
+                position = position_dodge(width = dodge_w, preserve = "single"),
+                width = 0.12, linewidth = 0.45) +
+  # 6dde: barras diminutas y muy juntas -> letras un poco más chicas para que no se encimen
   geom_text(data = filter(resumen_drl, dia == "6dde"),
             aes(y = tope + gap_letra, label = letra, group = tratamiento),
-            position = position_dodge(width = 0.9, preserve = "single"),
-            vjust = 0, family = "Times New Roman", fontface = "bold",
-            size = 6, color = "black") +
+            position = position_dodge(width = dodge_w, preserve = "single"),
+            vjust = 0, family = "Times New Roman", fontface = "plain",
+            size = 7, color = "black") +
   # 8dde y 11dde: barras más separadas -> letras más grandes
   geom_text(data = filter(resumen_drl, dia != "6dde"),
             aes(y = tope + gap_letra, label = letra, group = tratamiento),
-            position = position_dodge(width = 0.9, preserve = "single"),
-            vjust = 0, family = "Times New Roman", fontface = "bold",
-            size = 10, color = "black") +
+            position = position_dodge(width = dodge_w, preserve = "single"),
+            vjust = 0, family = "Times New Roman", fontface = "plain",
+            size = 11, color = "black") +
   facet_wrap(~dia, nrow = 1, strip.position = "bottom") +
   scale_fill_manual(values = paleta_trat) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
+  scale_x_discrete(labels = etiquetas_x) +
+  scale_y_continuous(breaks = breaks_y, expand = expansion(mult = c(0, 0.18))) +
+  guides(y = ggh4x::guide_axis_truncated(trunc_lower = min(breaks_y), trunc_upper = max(breaks_y))) +
   labs(y = "Densidad de raíces laterales (DRL)") +
   tema_pub
 
-ggsave("DRL_todos_tratamientos.png", graf_drl, width = 24, height = 9.5, dpi = 300)
+ggsave("DRL_todos_tratamientos.png", graf_drl, width = 30, height = 10.5, dpi = 300)
 
 message("Listo: DRL_todos_tratamientos.png generado.")
