@@ -162,15 +162,16 @@ etiquetas_fold <- fold_nrl %>%
 breaks_y <- pretty(c(0, y_global), n = 5)
 breaks_y <- breaks_y[breaks_y != 0]
 
-# Ancho total del par de barras por genotipo (con hueco visible entre ellas)
-dodge_w <- 0.84
+# Ancho total del par de barras por genotipo (con un hueco chico entre ellas,
+# pero sin adelgazarlas de más)
+dodge_w <- 0.8
 
 graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
-           width = 0.36, color = "black", linewidth = 0.35) +
+           width = 0.37, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = dodge_w, preserve = "single"),
-                width = 0.16, linewidth = 0.45) +
+                width = 0.18, linewidth = 0.45) +
   geom_text(aes(y = tope + gap_letra, label = letra, group = tratamiento),
             position = position_dodge(width = dodge_w, preserve = "single"),
             vjust = 0, family = "Times New Roman", fontface = "plain",
@@ -201,6 +202,6 @@ graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)
   labs(y = "Número de raíces laterales") +
   tema_pub
 
-ggsave("NRL_control_vs_Sp245_fold.png", graf_nrl, width = 26, height = 10, dpi = 300)
+ggsave("NRL_control_vs_Sp245_fold.png", graf_nrl, width = 22, height = 9.5, dpi = 300)
 
 message("Listo: NRL_control_vs_Sp245_fold.png generado.")
