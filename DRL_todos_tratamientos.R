@@ -132,13 +132,12 @@ gap_letra <- y_global * 0.06   # separación barra/error -> base de la letra
 breaks_y <- pretty(c(0, y_global), n = 5)
 breaks_y <- breaks_y[breaks_y != 0]
 
-# Ancho total de las 4 barras por genotipo (casi todo el cupo, con un
-# hueco mínimo entre ellas nada más para que no se toquen)
+# Ancho total de las 4 barras por genotipo (llenan todo el cupo, sin hueco)
 dodge_w <- 0.9
 
 graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
-           width = 0.22, color = "black", linewidth = 0.35) +
+           width = 0.225, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = dodge_w, preserve = "single"),
                 width = 0.14, linewidth = 0.45) +

@@ -162,13 +162,12 @@ etiquetas_fold <- fold_nrl %>%
 breaks_y <- pretty(c(0, y_global), n = 5)
 breaks_y <- breaks_y[breaks_y != 0]
 
-# Ancho total del par de barras por genotipo (casi todo el cupo, con un
-# hueco mínimo entre ellas nada más para que no se toquen)
+# Ancho total del par de barras por genotipo (llenan todo el cupo, sin hueco)
 dodge_w <- 0.8
 
 graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
-           width = 0.39, color = "black", linewidth = 0.35) +
+           width = 0.4, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = dodge_w, preserve = "single"),
                 width = 0.2, linewidth = 0.45) +
