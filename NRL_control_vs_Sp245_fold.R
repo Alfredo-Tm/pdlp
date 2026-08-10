@@ -163,14 +163,14 @@ breaks_y <- pretty(c(0, y_global), n = 5)
 breaks_y <- breaks_y[breaks_y != 0]
 
 # Ancho total del par de barras por genotipo (llenan todo el cupo, sin hueco)
-dodge_w <- 0.8
+dodge_w <- 0.9
 
 graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
-           width = 0.4, color = "black", linewidth = 0.35) +
+           width = 0.42, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = dodge_w, preserve = "single"),
-                width = 0.2, linewidth = 0.45) +
+                width = 0.22, linewidth = 0.45) +
   geom_text(aes(y = tope + gap_letra, label = letra, group = tratamiento),
             position = position_dodge(width = dodge_w, preserve = "single"),
             vjust = 0, family = "Times New Roman", fontface = "plain",
