@@ -23,27 +23,23 @@ paleta_trat <- c(
   "Sp245"   = "#2f9e44"
 )
 
-tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 24) +
+tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 28) +
   theme(
     panel.grid.major.y  = element_line(linetype = "dashed", color = "grey85", linewidth = 0.3),
-    panel.spacing        = unit(1.4, "lines"),
+    panel.spacing        = unit(1.6, "lines"),
     legend.position       = "top",
     legend.justification  = "center",
     legend.title          = element_blank(),
-    legend.text           = element_text(size = 20),
-    legend.key.size       = unit(0.9, "lines"),
+    legend.text           = element_text(size = 24),
+    legend.key.size       = unit(1.1, "lines"),
     axis.text             = element_text(color = "black"),
-    axis.text.x           = element_text(angle = 30, hjust = 1, size = 19),
-    axis.text.y           = element_text(size = 24),
-    axis.title.y          = element_text(size = 25, margin = margin(r = 10)),
+    axis.text.x           = element_text(angle = 30, hjust = 1, size = 24),
+    axis.text.y           = element_text(size = 28),
+    axis.title.y          = element_text(size = 30, margin = margin(r = 10)),
     axis.title.x          = element_blank(),
     axis.line              = element_line(linewidth = 0.4),
-    plot.title             = element_text(face = "bold", hjust = 0.5, size = 26,
-                                           margin = margin(b = 6)),
-    plot.subtitle          = element_text(hjust = 0.5, size = 17, color = "grey30",
-                                           margin = margin(b = 12)),
     strip.background       = element_rect(fill = "grey92", color = NA),
-    strip.text              = element_text(face = "bold", size = 21, margin = margin(t = 6, b = 6))
+    strip.text              = element_text(face = "bold", size = 26, margin = margin(t = 6, b = 6))
   )
 
 
@@ -127,17 +123,19 @@ fold_nrl <- resumen_nrl %>%
   select(dia, genotipo, fold)
 
 # --- Posiciones verticales: gaps FIJOS (relativos al máximo global) para que
-# la línea roja nunca se amontone con barras/letras, sin importar si el fold es
-# grande (19X, barras muy separadas) o chico (2X, barras casi iguales) ---
-y_global <- max(resumen_nrl$tope, na.rm = TRUE)
-gap_letra <- y_global * 0.05   # letra justo arriba de cada barra+error
-gap_linea <- y_global * 0.11   # línea roja arriba de AMBAS letras del par
-gap_texto <- y_global * 0.06   # texto "Nx" arriba de la línea
+# nada se amontone, sin importar si el fold es grande (19X) o chico (2X).
+# Las letras se anclan por su base (vjust = 0), así que "tope" ya es el punto
+# donde empieza a dibujarse la letra, y "letra_alto" es cuánto ocupa hacia arriba.
+y_global   <- max(resumen_nrl$tope, na.rm = TRUE)
+gap_letra  <- y_global * 0.05   # separación barra/error -> base de la letra
+letra_alto <- y_global * 0.10   # alto aproximado de la letra (ya agrandada)
+gap_linea  <- y_global * 0.04   # la línea roja queda un poco arriba de la letra
+gap_texto  <- y_global * 0.06   # separación línea -> texto "Nx"
 
 alturas <- resumen_nrl %>%
-  mutate(tope_letra = tope + gap_letra) %>%
+  mutate(y_top_letra = tope + gap_letra + letra_alto) %>%
   group_by(dia, genotipo) %>%
-  summarise(y_par = max(tope_letra, na.rm = TRUE), .groups = "drop")
+  summarise(y_par = max(y_top_letra, na.rm = TRUE), .groups = "drop")
 
 etiquetas_fold <- fold_nrl %>%
   left_join(alturas, by = c("dia", "genotipo")) %>%
@@ -147,48 +145,32 @@ etiquetas_fold <- fold_nrl %>%
     label   = paste0(round(fold), "X")
   )
 
-n_rango <- range(resumen_nrl$n, na.rm = TRUE)
-subtitulo <- if (n_rango[1] == n_rango[2]) {
-  sprintf("n = %d · ANOVA + Tukey (P ≤ 0.05)", n_rango[1])
-} else {
-  sprintf("n = %d–%d · ANOVA + Tukey (P ≤ 0.05)", n_rango[1], n_rango[2])
-}
-
 graf_nrl <- ggplot(resumen_nrl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = 0.8, preserve = "single"),
            width = 0.68, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = 0.8, preserve = "single"),
                 width = 0.22, linewidth = 0.45) +
-  geom_text(aes(y = tope + gap_letra * 0.35, label = letra, group = tratamiento),
+  geom_text(aes(y = tope + gap_letra, label = letra, group = tratamiento),
             position = position_dodge(width = 0.8, preserve = "single"),
-            family = "Times New Roman", fontface = "bold", size = 6, color = "black") +
-  # línea que conecta control -> Sp245, con su etiqueta "Nx" siempre por encima
+            vjust = 0, family = "Times New Roman", fontface = "bold",
+            size = 9, color = "black") +
+  # línea que conecta control -> Sp245, un poco arriba de las letras del par
   geom_segment(data = etiquetas_fold,
                aes(x = as.numeric(genotipo) - 0.2, xend = as.numeric(genotipo) + 0.2,
                    y = y_linea, yend = y_linea),
-               inherit.aes = FALSE, color = "#c0392b", linewidth = 0.55) +
-  geom_segment(data = etiquetas_fold,
-               aes(x = as.numeric(genotipo) - 0.2, xend = as.numeric(genotipo) - 0.2,
-                   y = y_linea - gap_linea * 0.25, yend = y_linea),
-               inherit.aes = FALSE, color = "#c0392b", linewidth = 0.55) +
-  geom_segment(data = etiquetas_fold,
-               aes(x = as.numeric(genotipo) + 0.2, xend = as.numeric(genotipo) + 0.2,
-                   y = y_linea - gap_linea * 0.25, yend = y_linea),
-               inherit.aes = FALSE, color = "#c0392b", linewidth = 0.55) +
+               inherit.aes = FALSE, color = "#c0392b", linewidth = 0.6) +
   geom_text(data = etiquetas_fold,
             aes(x = genotipo, y = y_texto, label = label),
-            inherit.aes = FALSE, family = "Times New Roman",
-            fontface = "bold", color = "#c0392b", size = 6.8) +
+            inherit.aes = FALSE, vjust = 0, family = "Times New Roman",
+            fontface = "bold", color = "#c0392b", size = 9.5) +
   facet_wrap(~dia, nrow = 1) +
   scale_fill_manual(values = paleta_trat) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
-  coord_cartesian(ylim = c(0, y_global * 1.4), clip = "off") +
-  labs(title = "Número de raíces laterales (NRL): control vs Sp245",
-       subtitle = subtitulo,
-       y = "Número de raíces laterales") +
+  coord_cartesian(ylim = c(0, y_global * 1.45), clip = "off") +
+  labs(y = "Número de raíces laterales") +
   tema_pub
 
-ggsave("NRL_control_vs_Sp245_fold.png", graf_nrl, width = 20, height = 8.5, dpi = 300)
+ggsave("NRL_control_vs_Sp245_fold.png", graf_nrl, width = 20, height = 9, dpi = 300)
 
 message("Listo: NRL_control_vs_Sp245_fold.png generado.")
