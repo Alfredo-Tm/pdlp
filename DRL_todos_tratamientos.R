@@ -28,7 +28,8 @@ paleta_trat <- c(
 
 tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 32) +
   theme(
-    panel.grid.major.y  = element_line(linetype = "dashed", color = "grey85", linewidth = 0.35),
+    plot.margin           = margin(t = 30, r = 15, b = 10, l = 10),
+    panel.grid.major.y  = element_line(linetype = "dashed", color = "grey55", linewidth = 0.35),
     panel.spacing        = unit(1.8, "lines"),
     legend.position       = "bottom",
     legend.justification  = "center",
@@ -124,10 +125,18 @@ graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = 0.9, preserve = "single"),
                 width = 0.24, linewidth = 0.45) +
-  geom_text(aes(y = tope + gap_letra, label = letra, group = tratamiento),
+  # 6dde: barras diminutas y muy juntas -> letras más chicas para que no se encimen
+  geom_text(data = filter(resumen_drl, dia == "6dde"),
+            aes(y = tope + gap_letra, label = letra, group = tratamiento),
             position = position_dodge(width = 0.9, preserve = "single"),
             vjust = 0, family = "Times New Roman", fontface = "bold",
-            size = 8, color = "black") +
+            size = 6, color = "black") +
+  # 8dde y 11dde: barras más separadas -> letras más grandes
+  geom_text(data = filter(resumen_drl, dia != "6dde"),
+            aes(y = tope + gap_letra, label = letra, group = tratamiento),
+            position = position_dodge(width = 0.9, preserve = "single"),
+            vjust = 0, family = "Times New Roman", fontface = "bold",
+            size = 10, color = "black") +
   facet_wrap(~dia, nrow = 1, strip.position = "bottom") +
   scale_fill_manual(values = paleta_trat) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +

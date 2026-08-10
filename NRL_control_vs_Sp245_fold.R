@@ -26,7 +26,7 @@ paleta_trat <- c(
 
 tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 28) +
   theme(
-    panel.grid.major.y  = element_line(linetype = "dashed", color = "grey85", linewidth = 0.3),
+    panel.grid.major.y  = element_line(linetype = "dashed", color = "grey55", linewidth = 0.3),
     panel.spacing        = unit(1.6, "lines"),
     legend.position       = "bottom",
     legend.justification  = "center",
