@@ -132,16 +132,16 @@ gap_letra <- y_global * 0.06   # separación barra/error -> base de la letra
 breaks_y <- pretty(c(0, y_global), n = 5)
 breaks_y <- breaks_y[breaks_y != 0]
 
-# Ancho total de las 4 barras por genotipo (con un hueco chico entre ellas,
-# pero sin adelgazarlas de más)
+# Ancho total de las 4 barras por genotipo (casi todo el cupo, con un
+# hueco mínimo entre ellas nada más para que no se toquen)
 dodge_w <- 0.9
 
 graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
-           width = 0.205, color = "black", linewidth = 0.35) +
+           width = 0.22, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = dodge_w, preserve = "single"),
-                width = 0.13, linewidth = 0.45) +
+                width = 0.14, linewidth = 0.45) +
   # 6dde: barras diminutas y muy juntas -> letras un poco más chicas para que no se encimen
   geom_text(data = filter(resumen_drl, dia == "6dde"),
             aes(y = tope + gap_letra, label = letra, group = tratamiento),
@@ -162,6 +162,6 @@ graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)
   labs(y = "Densidad de raíces laterales (DRL)") +
   tema_pub
 
-ggsave("DRL_todos_tratamientos.png", graf_drl, width = 26, height = 10, dpi = 300)
+ggsave("DRL_todos_tratamientos.png", graf_drl, width = 24, height = 9.5, dpi = 300)
 
 message("Listo: DRL_todos_tratamientos.png generado.")
