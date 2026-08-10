@@ -38,7 +38,7 @@ tema_pub <- theme_classic(base_family = "Times New Roman", base_size = 34) +
   theme(
     plot.margin           = margin(t = 35, r = 15, b = 10, l = 10),
     panel.grid.major.y  = element_line(linetype = "dashed", color = "grey55", linewidth = 0.35),
-    panel.spacing        = unit(1.8, "lines"),
+    panel.spacing        = unit(1, "lines"),
     legend.position       = "bottom",
     legend.justification  = "center",
     legend.title          = element_blank(),
@@ -132,15 +132,20 @@ gap_letra <- y_global * 0.06   # separación barra/error -> base de la letra
 breaks_y <- pretty(c(0, y_global), n = 5)
 breaks_y <- breaks_y[breaks_y != 0]
 
-# Ancho total de las 4 barras por genotipo (llenan todo el cupo, sin hueco)
-dodge_w <- 0.9
+# Ancho total del clúster de barras por genotipo (casi todo el cupo, para
+# que quede un hueco mínimo entre genotipos) y ancho de cada barra
+# individual, calculado a partir del número de tratamientos para que
+# las barras queden gruesas y casi se toquen entre sí.
+dodge_w    <- 0.95
+n_trat     <- length(tratamientos)
+ancho_barra <- (dodge_w / n_trat) * 0.98
 
 graf_drl <- ggplot(resumen_drl, aes(x = genotipo, y = media, fill = tratamiento)) +
   geom_col(position = position_dodge(width = dodge_w, preserve = "single"),
-           width = 0.225, color = "black", linewidth = 0.35) +
+           width = ancho_barra, color = "black", linewidth = 0.35) +
   geom_errorbar(aes(ymin = media - se, ymax = media + se),
                 position = position_dodge(width = dodge_w, preserve = "single"),
-                width = 0.14, linewidth = 0.45) +
+                width = ancho_barra * 0.55, linewidth = 0.45) +
   # 6dde: barras diminutas y muy juntas -> letras un poco más chicas para que no se encimen
   geom_text(data = filter(resumen_drl, dia == "6dde"),
             aes(y = tope + gap_letra, label = letra, group = tratamiento),
