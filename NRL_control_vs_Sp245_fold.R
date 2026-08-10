@@ -14,7 +14,8 @@ archivo <- "mediciones experimento completo.xlsx"
 hoja    <- "pd 5 y 6"
 
 dias         <- c("6dde", "8dde", "11dde")
-genotipos    <- c("Wt", "pdlp5", "PDLP5-HF", "pdlp6", "PDLP6-HF")
+genotipos    <- c("Wt", "pdlp5", "PDLP5-HF", "pdlp6", "PDLP6-HF")  # como están en el Excel
+genotipos_display <- c("Col-0", "pdlp5", "PDLP5-HF", "pdlp6", "PDLP6-HF")  # como se muestran en la gráfica
 tratamientos <- c("control", "AIA", "Sp245", "FAJ0009")
 metricas     <- c("LRP", "NRL", "DRL")
 
@@ -71,7 +72,7 @@ datos <- crudo %>%
   pivot_wider(names_from = metrica, values_from = valor) %>%
   mutate(
     dia = factor(dia, levels = dias),
-    genotipo = factor(genotipo, levels = genotipos),
+    genotipo = factor(genotipo, levels = genotipos, labels = genotipos_display),
     tratamiento = factor(tratamiento, levels = tratamientos)
   )
 
@@ -108,7 +109,7 @@ letras_nrl <- datos_cs %>%
   ungroup() %>%
   separate(grupo, into = c("genotipo", "tratamiento"), sep = "__") %>%
   mutate(
-    genotipo    = factor(genotipo, levels = genotipos),
+    genotipo    = factor(genotipo, levels = genotipos_display),
     tratamiento = factor(tratamiento, levels = c("control", "Sp245"))
   )
 
